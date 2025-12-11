@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Student Grade Calculator</title>
+        <link rel="stylesheet" href="style.css">
+        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<header class="hero">
+    <h1>Student Grade Calculator</h1>
+    <p class="lead">Enter marks and get total, average, grade, pass/fail and a performance message instantly.</p>
+</header>
+
+<main class="main">
+    <section class="card form-card">
+        <form id="marksForm" action="calculate.php" method="POST">
+            <div class="row">
+                <label>Assignment</label>
+                <input id="assignment" name="assignment" type="number" min="0" max="100" placeholder="0 - 100" required>
+            </div>
+            <div class="row">
+                <label>Test</label>
+                <input id="test" name="test" type="number" min="0" max="100" placeholder="0 - 100" required>
+            </div>
+            <div class="row">
+                <label>Exam</label>
+                <input id="exam" name="exam" type="number" min="0" max="100" placeholder="0 - 100" required>
+            </div>
+
+            <div class="actions">
+                <button id="calcBtn" type="submit" name="calculate" class="btn primary">Calculate</button>
+                <button id="resetBtn" type="button" class="btn ghost">Reset</button>
+            </div>
+        </form>
+    </section>
+
+    <section class="card result-card" aria-live="polite">
+        <h2>Results</h2>
+        <div class="results-grid">
+            <div class="result-item"><span class="label">Total:  </span><span id="total" class="value">—</span></div> 
+            <div class="result-item"><span class="label">Average:  </span><span id="average" class="value">—</span></div>
+            <div class="result-item"><span class="label">Grade:  </span><span id="grade" class="value grade">—</span></div><br>
+            <div class="result-item"><span class="label">Status:  </span><span id="status" class="value">—</span></div><br>
+            <div class="result-item full"><span class="label">Performance</span><div id="message" class="message">—</div></div>
+        </div><br>
+
+        <div class="progress-wrap">
+            <div class="progress-bar" id="progress"><span class="prog-label">0%</span></div>
+        </div>
+    </section>
+  
+</main>
+<br>
+<br>
+<br>
+<br>
+<br>
+<br>
+<br>
+<br>
+
+<footer class="footer">© 2025 Joy Betha — All rights reserved.</footer>
+
+<script>
+// Client-side calculation and UI
+function clamp(n){return Math.max(0,Math.min(100,Number(n)||0));}
+function gradeFrom(avg){
+    if(avg>=80) return 'A';
+    if(avg>=70) return 'B';
+    if(avg>=60) return 'C';
+    if(avg>=50) return 'D';
+    return 'F';
+}
+function messageFrom(avg){
+    if(avg>=90) return 'Outstanding — keep it up!';
+    if(avg>=80) return 'Excellent performance';
+    if(avg>=70) return 'Very good work';
+    if(avg>=60) return 'Good, some improvements possible';
+    if(avg>=50) return 'Satisfactory — aim higher';
+    return 'Needs improvement — seek help and practice';
+}
+
+function updateUI(a,t,e){
+    const total = a + t + e;
+    const avg = total / 3;
+    const grade = gradeFrom(avg);
+    const pass = avg >= 50 ? 'Pass' : 'Fail';
+    const msg = messageFrom(avg);
+
+    document.getElementById('total').textContent = total.toFixed(2);
+    document.getElementById('average').textContent = avg.toFixed(2) + '%';
+    const gradeEl = document.getElementById('grade');
+    gradeEl.textContent = grade;
+    gradeEl.className = 'value grade grade-' + grade;
+    document.getElementById('status').textContent = pass;
+    document.getElementById('message').textContent = msg;
+
+    // progress bar (based on average)
+    const prog = Math.round(avg);
+    const pbar = document.getElementById('progress');
+    pbar.style.setProperty('--w', prog + '%');
+    pbar.querySelector('.prog-label').textContent = prog + '%';
+}
+
+document.addEventListener('DOMContentLoaded', ()=>{
+    const form = document.getElementById('marksForm');
+    const aEl = document.getElementById('assignment');
+    const tEl = document.getElementById('test');
+    const eEl = document.getElementById('exam');
+    const resetBtn = document.getElementById('resetBtn');
+
+    function computeFromInputs(){
+        const a = clamp(aEl.value);
+        const t = clamp(tEl.value);
+        const e = clamp(eEl.value);
+        updateUI(a,t,e);
+    }
+
+    [aEl,tEl,eEl].forEach(inp=>inp.addEventListener('input', computeFromInputs));
+
+    resetBtn.addEventListener('click', ()=>{
+        form.reset();
+        updateUI(0,0,0);
+    });
+
+    form.addEventListener('submit', async (ev)=>{
+        ev.preventDefault();
+        const a = clamp(aEl.value);
+        const t = clamp(tEl.value);
+        const e = clamp(eEl.value);
+        updateUI(a,t,e);
+
+        // Also send to server (AJAX) for server-side processing (optional)
+        try{
+            const fd = new FormData();
+            fd.append('assignment', a);
+            fd.append('test', t);
+            fd.append('exam', e);
+            fd.append('calculate', '1');
+            const res = await fetch('calculate.php', {method:'POST', body:fd, headers:{'X-Requested-With':'XMLHttpRequest'}});
+            if(res.ok){
+                const data = await res.json();
+                // show server message if present (keeps the UI consistent)
+                if(data && data.serverMessage){
+                    document.getElementById('message').textContent = data.serverMessage;
+                }
+            }
+        }catch(err){
+            console.warn('Server call failed',err);
+        }
+    });
+
+    // initial
+    updateUI(0,0,0);
+});
+</script>
+
+</body>
+</html>
